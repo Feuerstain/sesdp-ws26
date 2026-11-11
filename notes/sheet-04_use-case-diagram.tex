@@ -1,0 +1,59 @@
+% Source of labs/sheet-04/use-case-diagram.pdf (exercise 4.2.3). Build: pdflatex sheet-04_use-case-diagram.tex
+\documentclass[tikz,border=8pt]{standalone}
+\usetikzlibrary{shapes.geometric,arrows.meta}
+
+\tikzset{
+  usecase/.style={ellipse, draw, minimum width=5.2cm, minimum height=1cm},
+  anchorbox/.style={minimum width=0.9cm, minimum height=1.5cm},
+  actor/.pic={
+    \draw (0,0.5) circle (0.2);
+    \draw (0,0.3) -- (0,-0.25);
+    \draw (-0.3,0.1) -- (0.3,0.1);
+    \draw (0,-0.25) -- (-0.25,-0.7);
+    \draw (0,-0.25) -- (0.25,-0.7);
+  }
+}
+
+\begin{document}
+\begin{tikzpicture}[font=\sffamily]
+
+  % actors
+  \pic at (0,1.5) {actor};
+  \node[anchorbox] (member) at (0,1.4) {};
+  \node at (0,0.5) {Member};
+
+  \pic at (0,-3.6) {actor};
+  \node[anchorbox] (admin) at (0,-3.7) {};
+  \node[align=center] at (0,-4.85) {Workspace owner\\or admin};
+
+  \pic at (12.5,0.3) {actor};
+  \node[anchorbox] (provider) at (12.5,0.2) {};
+  \node[align=center] at (12.5,-0.95) {AI provider\\(external system)};
+
+  % system boundary
+  \draw (2.6,-5.6) rectangle (10,4.5);
+  \node at (6.3,4.1) {\textbf{MeetingMosaiq}};
+
+  % use cases
+  \node[usecase] (login)  at (6.3,3)    {Register and log in};
+  \node[usecase] (upload) at (6.3,1.5)  {Upload meeting recording};
+  \node[usecase] (read)   at (6.3,0)    {Read transcript and summary};
+  \node[usecase] (retry)  at (6.3,-1.5) {Retry failed processing};
+  \node[usecase] (addmem) at (6.3,-3.2) {Add member to workspace};
+  \node[usecase] (groups) at (6.3,-4.7) {Manage groups};
+
+  % associations
+  \draw (member.east) -- (login.west);
+  \draw (member.east) -- (upload.west);
+  \draw (member.east) -- (read.west);
+  \draw (member.east) -- (retry.west);
+  \draw (admin.east) -- (addmem.west);
+  \draw (admin.east) -- (groups.west);
+  \draw (provider.west) -- (upload.east);
+  \draw (provider.west) -- (retry.east);
+
+  % the owner/admin is also a member
+  \draw[-{Triangle[open,length=3mm,width=3mm]}] (admin.north) -- (0,0.15);
+
+\end{tikzpicture}
+\end{document}

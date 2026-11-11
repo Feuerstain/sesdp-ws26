@@ -1,0 +1,85 @@
+Exercise 4.2 - Requirements and Use Cases: Your Own Project (4 p.)
+Name: Luca Jenewein
+
+Project: MeetingMosaiq - a web app that turns meeting recordings into a transcript and a summary.
+References "(slide N)" refer to the lecture slides "Part 4 - Architectural Design I".
+
+
+==========================================================================
+1. Functional requirements
+--------------------------------------------------------------------------
+FR1  The system shall allow a person to register with an e-mail address and a password and to
+     log in with them.
+FR2  The system shall allow a logged-in user to upload an audio recording (MP3, WAV, M4A or
+     WebM, at most 20 MB and 5 minutes) with an optional title, either privately or into one of
+     their groups.
+FR3  The system shall reject a file that is not readable audio or that exceeds a limit, and
+     shall tell the user the reason. In this case no meeting is created.
+FR4  The system shall create a transcript of every uploaded recording and store it with the
+     meeting.
+FR5  The system shall generate a summary from the transcript and store it with the meeting.
+FR6  The system shall show the processing state of every meeting (queued, transcribing,
+     summarizing, ready, failed). For a failed meeting the system shall show the error and
+     allow the user to start the processing again.
+FR7  The system shall show a private meeting only to the user who uploaded it, and a group
+     meeting only to the members of the group and to the owners and admins of the workspace.
+FR8  The system shall allow the owners and admins of a business workspace to add members by
+     their e-mail address and to create groups.
+
+
+==========================================================================
+2. Non-functional requirements
+--------------------------------------------------------------------------
+NFR1  Performance   -> The system shall show the list of meetings within 1 second for 95 % of
+                       the requests, with 100 meetings in the workspace.
+      Measure       -> user response time (slide 15, speed)
+      Check         -> load 100 test meetings, send 100 requests and measure the time of each
+
+NFR2  Usability     -> A new user shall be able to register, upload a recording and open its
+                       summary within 5 minutes without training (waiting for the processing
+                       is not counted).
+      Measure       -> task completion time (slide 15, ease of use)
+      Check         -> 5 people outside the team do the task, the time is stopped; at least 4
+                       of them have to manage it
+
+NFR3  Dependability -> A failed transcription or summary shall never lose stored data: after
+                       100 % of the failed runs the audio and a finished transcript are still
+                       there, and the meeting is shown as failed.
+      Measure       -> probability of data corruption = 0 (slide 15, robustness)
+      Check         -> automated tests let the AI provider fail in each step and then check
+                       audio, transcript and state
+
+
+==========================================================================
+3. Use case diagram
+--------------------------------------------------------------------------
+See use-case-diagram.pdf.
+
+
+==========================================================================
+4. Use case description: Upload meeting recording
+--------------------------------------------------------------------------
+Actors         -> Member (starts the use case), AI provider (external system)
+Preconditions  -> the member is logged in
+Postconditions -> audio, transcript and summary are stored; the meeting has the state "ready"
+                  and is visible according to FR7
+
+Main flow
+   1. The member chooses "upload", enters an optional title, selects an audio file and
+      optionally a group.
+   2. The system checks the file (readable audio, size, duration) and stores it.
+   3. The system shows the new meeting with the state "queued".
+   4. The system sends the audio to the AI provider and stores the returned transcript.
+   5. The system lets the AI provider write a summary of the transcript and stores it.
+   6. The system shows the meeting as "ready".
+   7. The member opens the meeting and reads the transcript and the summary.
+
+Alternative flow 2a: the file is not valid
+   2a.1 The system shows the reason (no audio, larger than 20 MB or longer than 5 minutes).
+   2a.2 No meeting is created; the use case continues at step 1.
+
+Exceptional flow 4a: the AI provider fails (also possible in step 5)
+   4a.1 The system keeps the audio (and the transcript, if it exists) and shows the meeting as
+        "failed" together with the error.
+   4a.2 The member chooses "retry"; the use case continues at step 4 (or at step 5 if the
+        transcript already exists).

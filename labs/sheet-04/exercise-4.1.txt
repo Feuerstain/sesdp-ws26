@@ -1,0 +1,54 @@
+Exercise 4.1 - Improve Poorly Described Requirements (3 p.)
+Name: Luca Jenewein
+
+1. "The system must be 99.99% available."
+   Problem -> no time period, and "available" is not defined
+   Better  -> The web shop shall be available at least 99.99 % of each calendar month (about
+              4 minutes of downtime). Available means: the start page answers an external
+              check, sent once per minute, with HTTP 200 within 5 seconds.
+
+2. "The customer can order from anywhere."
+   Problem -> "anywhere" can mean any device, any place or any country; "can" is not binding
+   Better  -> The system shall allow a registered customer to place an order in the current
+              versions of Chrome, Firefox, Safari and Edge, on desktop and on mobile devices
+              with a screen width of at least 360 px.
+
+3. "A website must normally be viewed within 500 milliseconds."
+   Problem -> "normally" and "viewed" are vague; no load is given
+   Better  -> The system shall deliver every page of the web shop within 500 ms, measured from
+              the request to the completely loaded page, for 95 % of all requests at up to
+              200 concurrent users.
+
+4. "The software must comply with the current state of the art."
+   Problem -> a goal, not a requirement: it cannot be tested and changes every year
+   Better  -> name the concrete standards, e.g.:
+              The system shall transmit all data with TLS 1.3.
+              The web shop shall fulfil WCAG 2.1 level AA.
+
+5. "The system must be able to export selected data."
+   Problem -> which data, selected by whom and how, in which format?
+   Better  -> The system shall allow an administrator to export all orders between a start date
+              and an end date as a CSV file with one line per order (order number, date,
+              customer number, total amount).
+
+6. "The login details are entered to log a user in."
+   Problem -> passive, describes what the user does and not what the system does; "login details"
+              is undefined; the error case is missing
+   Better  -> The system shall log a user in when the entered e-mail address and password match
+              a registered account. Otherwise the system shall show the message "E-mail or
+              password is wrong" and shall lock the account for 15 minutes after 5 failed
+              attempts in a row.
+
+7. "The system is intended to enable the customer to collect the products ..."
+   Problem -> four requirements in one sentence; "is intended to" and "should" are not binding;
+              "a certain currency" and "a different delivery address" are vague; "In case" is
+              incomplete; "customer" and "users" are used for the same role
+   Better  -> split into single requirements with one term (customer):
+              7.1 The system shall allow a customer to add products to a shopping cart, to
+                  change their quantity and to remove them.
+              7.2 The system shall allow a customer to pay for the products in the shopping
+                  cart in EUR, CHF or USD.
+              7.3 The system shall allow a customer to enter a delivery address for each order
+                  that differs from the billing address.
+              7.4 The system shall allow a customer to cancel an order within 24 hours after
+                  submitting it. The system shall then refund the amount paid.

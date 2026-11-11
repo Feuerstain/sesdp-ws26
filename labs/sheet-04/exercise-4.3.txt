@@ -1,0 +1,68 @@
+Exercise 4.3 - Complexity and Deep Modules (3 p.)
+Name: Luca Jenewein
+
+References "(slide N)" refer to the lecture slides "Part 4 - Architectural Design I".
+Code: src/main/java/at/ac/uibk/sesdp/sheet04/mail, tests: src/test/java (mvn test).
+
+
+==========================================================================
+1. Shallow modules
+--------------------------------------------------------------------------
+Why shallow    -> the interface is almost as complex as the implementation (slide 62)
+                  - one mail needs 2 classes and 11 calls
+                  - the caller has to know host, port, TLS, user, password, header, sender and
+                    the order of the calls (login -> send -> logout)
+                  - the module only transports the mail; everything else is left to the caller
+
+Other provider (e.g. an HTTP API instead of SMTP) or HTML mails
+Change amplification -> one decision has to be changed in all five copies (order confirmation,
+                        checkout, shipping, cancellation, password reset): host, port and login
+                        for the provider; Content-Type and template for HTML
+Cognitive load       -> whoever sends or changes a mail has to understand SMTP details
+                        (port 587, TLS, charset, MAIL_PASSWORD), although the task is only to
+                        tell the customer something
+Unknown unknowns     -> nothing in the code says that there are five copies; a forgotten one
+                        (e.g. password reset) still compiles and is only noticed when its mails
+                        do not arrive or arrive as plain text
+
+
+==========================================================================
+2. Dependencies in my own project (MeetingMosaiq)
+--------------------------------------------------------------------------
+Flow    -> the upload creates the meeting with its audio, the background job transcribes it,
+           and the summary is written from the transcript
+           - visible: process_meeting calls the steps one after the other
+
+Sharing -> the web app and the background worker both write the same meeting row in the
+           database (state, transcript, summary) without calling each other
+           - hidden: the upload code does not show that a second process changes the row
+
+Timing  -> only one processing run per meeting may be active; "retry" must not start a second
+           run while the first one is still working
+           - hidden: the rule only exists as a state check inside retry, and a mistake shows up
+             only if two requests arrive at the same moment
+
+As on slide 60: the flow dependency is visible, sharing and timing are hidden.
+
+
+==========================================================================
+3. Deep module
+--------------------------------------------------------------------------
+Interface      -> public interface Mailer {
+                      void send(String to, String subject, String template, Object data);
+                  }
+Caller         -> mailer.send(order.email, "Your order " + order.id, "order_confirmation", order);
+                  one call instead of eleven
+SmtpMailer     -> the only class that uses MailSession, MailMessage and TemplateEngine
+                  (they are stand-ins here, because the real module is not part of the sheet)
+
+What it hides  -> TLS, login and password, the order login -> send -> logout,
+                  Content-Type and charset, the sender address, rendering of the template
+                  - host and port are given once, where the SmtpMailer is created
+
+Other provider -> one new class that implements Mailer and one changed line where the mailer
+                  is created; no caller changes
+HTML mails     -> only SmtpMailer changes (Content-Type and ".html" instead of ".txt");
+                  the callers only pass the template name without extension
+Result         -> no change amplification, the SMTP knowledge sits in one class, and there are
+                  no copies left that could be forgotten
