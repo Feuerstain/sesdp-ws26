@@ -1,0 +1,294 @@
+% Source of labs/sheet-03/report.pdf. Same layout as the sheet 4 report.
+% Build from this folder: pdflatex sheet-03_report.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{parskip}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Sheet 3: SOLID, Connascence, Event Sourcing, State vs. Strategy}, pdfauthor={Luca Jenewein}}
+
+\setlist{nosep, leftmargin=*}
+\setlength{\emergencystretch}{5em}  % long \texttt names would otherwise stick out of the line
+\lstset{language=Java, basicstyle=\ttfamily\footnotesize, frame=single, columns=fullflexible,
+  keepspaces=true, showstringspaces=false, breaklines=true, aboveskip=0.8em, belowskip=0.4em}
+\lstdefinestyle{ts}{language={}, basicstyle=\ttfamily\fontsize{7.5}{9}\selectfont}
+% A code snippet from a source file that is never split across two pages
+\newcommand{\snippet}[2][]{\par\noindent\begin{minipage}{\linewidth}\lstinputlisting[#1]{#2}\end{minipage}\par}
+
+\newcommand{\sheetdir}{../labs/sheet-03}
+\newcommand{\shopdir}{\sheetdir/src/main/java/at/ac/uibk/sesdp/sheet03/shop}
+\newcommand{\shoptest}{\sheetdir/src/test/java/at/ac/uibk/sesdp/sheet03/shop}
+\newcommand{\esdir}{\sheetdir/event-sourcing}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Software Design and Software Development Processes}\\[0.4em]
+  {\large Sheet 3: SOLID, Connascence, Event Sourcing, State vs.\ Strategy}\\[0.4em]
+  Luca Jenewein \quad\textperiodcentered\quad WS 2026/27
+\end{center}
+
+Slide numbers refer to the lecture slides ``Part 3 -- Software Engineering 102''. The Java code of exercise 3.1
+is in \code{src/main/java/at/ac/uibk/sesdp/sheet03/shop} (\code{mvn test}), the TypeScript code of exercise 3.2
+in \code{event-sourcing/} (\code{npm install}, \code{npm test}, \code{npm start}).
+
+\section*{Exercise 3.1: SOLID and Connascence}
+
+\subsection*{1. SOLID}
+
+\begin{description}[style=nextline, itemsep=0.5em]
+  \item[OCP -- Open/Closed Principle]
+    \textbf{Where:} \code{OrderService.shippingCost} decides with a switch over the method string.\\
+    \textbf{Why:} Entities should be open for extension but closed for modification; new functionality should
+    be added without changing existing code (slide 25). Here every new shipping method means editing
+    \code{OrderService}.\\
+    \textbf{Change request:} ``Add the shipping method `pickup' (free of charge)''. The switch inside
+    \code{OrderService} has to be edited, so the already tested order logic has to be touched and tested
+    again. A method that was forgotten in the switch is only noticed at runtime
+    (\code{IllegalArgumentException}).
+
+  \item[LSP -- Liskov Substitution Principle]
+    \textbf{Where:} \code{ArchiveOrderStore} extends \code{FileOrderStore}, but \code{save()} throws
+    \code{UnsupportedOperationException}.\\
+    \textbf{Why:} Subtypes must be substitutable for their base types without altering the correctness of the
+    program (slide 26). An \code{ArchiveOrderStore} cannot be used wherever a \code{FileOrderStore} is
+    expected.\\
+    \textbf{Likely bug:} ``Orders of last year should be handled through the archive store''. Somebody passes
+    an \code{ArchiveOrderStore} to code that expects a \code{FileOrderStore}. It compiles, but crashes at
+    runtime in \code{store.save(order)}. In \code{placeOrder} the confirmation e-mail has already been sent at
+    that point: the customer is told ``Your order was received'', but the order was never saved.
+
+  \item[ISP -- Interface Segregation Principle]
+    \textbf{Where:} \code{OrderStore} bundles \code{save}, \code{load}, \code{exportCsv} and
+    \code{backupToCloud} in one interface.\\
+    \textbf{Why:} Clients should not be forced to depend on interfaces they do not use; many small interfaces
+    are preferred (slide 27). \code{OrderService} only needs \code{save()}, but depends on all four. This is
+    also the reason for the LSP problem: the archive is forced to offer a \code{save()} it cannot do.\\
+    \textbf{Change requests:} ``Store the orders in a database'': the new class must also implement
+    \code{exportCsv} and \code{backupToCloud}, or throw again. ``\code{backupToCloud} needs a region as second
+    parameter'': every implementation and every client of \code{OrderStore} is affected, although most never
+    back up.
+
+  \item[DIP -- Dependency Inversion Principle]
+    \textbf{Where:} \code{OrderService} creates \code{new FileOrderStore("orders.db")} and
+    \code{new SmtpMailer("smtp.shop.at", 587)} itself; the field type is the concrete \code{FileOrderStore}.\\
+    \textbf{Why:} High-level modules (logic) should not depend on low-level modules (I/O, files); both should
+    depend on abstractions (slide 28). This is the hard-coded dependency creation from slide 13.\\
+    \textbf{Change request:} ``Switch the storage to a database'' or ``use another mail server for the test
+    system''. \code{OrderService} has to be edited, although the order logic itself did not change. And
+    \code{placeOrder} cannot be unit tested: every test run writes to \code{orders.db} and sends a real e-mail.
+\end{description}
+
+\subsection*{2. Connascence}
+
+Two components are connascent if a change in one requires a change in the other to keep the system correct;
+static = source-code level, dynamic = runtime (slide 6).
+
+\begin{description}[style=nextline, itemsep=0.5em]
+  \item[a) Connascence of Meaning (static)]
+    \textbf{Where:} \code{int status} with ``0 = new, 1 = paid, 2 = shipped''; the meaning exists only in a
+    comment. Every caller of \code{placeOrder} and every reader of \code{Order.status} must agree on these
+    numbers (as in the example on slide 7).\\
+    \textbf{Silent break:} A new status is inserted, e.g.\ 1 = cancelled, so that paid becomes 2. All callers
+    that pass 1 for ``paid'' still compile, but now create cancelled orders. Also \code{placeOrder(..., 7)}
+    compiles, although status 7 does not exist.
+
+  \item[b) Connascence of Position (static)]
+    \textbf{Where:} \code{placeOrder(String id, String customer, String email, double amount, int status)} and
+    \code{new Order(id, customer, email, amount, status)}. Three Strings in a row: the meaning of an argument
+    depends only on its position.\\
+    \textbf{Silent break:} The parameters \code{customer} and \code{email} are swapped in the signature, or a
+    caller mixes them up. Everything compiles, because both are Strings. The e-mail is sent to ``Anna Huber''
+    as address and the name is stored as e-mail.
+
+  \item[c) Connascence of Execution (dynamic)]
+    \textbf{Where:} \code{mailer.connect()} has to be called before \code{mailer.send()}. Every user of
+    \code{SmtpMailer} must know this order; the compiler does not check it.\\
+    \textbf{Silent break:} The two lines are reordered, or a new method (e.g.\ a shipping notice) calls
+    \code{send()} without \code{connect()}. It compiles and only fails at runtime, when the mail should be
+    sent.
+\end{description}
+
+Strength: c) is dynamic and therefore the strongest one, followed by b) and a).
+
+\subsection*{3. Refactoring}
+
+\textbf{OCP and DIP.} \code{ShippingMethod} has one class per method (\code{StandardShipping},
+\code{ExpressShipping}); ``pickup'' is one new class. \code{OrderService} gets an \code{OrderWriter} and a
+\code{Mailer} through its constructor (dependency injection, slide 14) and contains no \code{new} any more.
+File name, host and port moved to \code{Demo}, the only place that knows the concrete classes.
+
+\snippet[firstline=4, lastline=7]{\shopdir/ShippingMethod.java}
+\snippet[firstline=4, lastline=22]{\shopdir/OrderService.java}
+
+The tests replace store and mailer by lambdas, so they need no file and no SMTP server
+(\code{OrderServiceTest.java}):
+
+\snippet[firstline=12, lastline=15]{\shoptest/OrderServiceTest.java}
+
+\textbf{ISP and LSP.} \code{OrderStore} is split into \code{OrderReader} (\code{load}), \code{OrderWriter}
+(\code{save}), \code{OrderExporter} (\code{exportCsv}) and \code{OrderBackup} (\code{backupToCloud}).
+\code{OrderService} depends only on \code{OrderWriter}; \code{FileOrderStore} implements all four.
+\code{ArchiveOrderStore} no longer extends \code{FileOrderStore}: it implements only \code{OrderReader} and
+forwards \code{load()} to another reader (composition instead of inheritance). It has no \code{save()} at all,
+so passing an archive where an \code{OrderWriter} is needed is now a compile error instead of a runtime
+exception.
+
+\snippet[firstline=5, lastline=17]{\shopdir/ArchiveOrderStore.java}
+
+\textbf{a) Meaning.} \code{enum OrderStatus \{ NEW, PAID, SHIPPED \}} replaces the \code{int}. This becomes
+Connascence of Name: a wrong value does not compile, and new or reordered constants do not change the meaning
+of existing code.
+
+\textbf{b) Position.} \code{placeOrder(Order order)} takes one object, and \code{Order} is created with a
+builder. This becomes Connascence of Name: each value is set through a named method, and the order of the
+calls does not matter (test \code{builder\_setsEveryFieldByName}).
+
+\snippet[firstline=10, lastline=15]{\shopdir/Demo.java}
+
+\textbf{c) Execution.} \code{SmtpMailer.connect()} is private; \code{send()} connects by itself when needed.
+The rule ``connect before send'' now lives in one place inside one class instead of in every caller. The
+\code{Mailer} interface only has \code{send()}, so the order cannot be got wrong (test
+\code{send\_withoutExplicitConnect\_connectsByItself}).
+
+\snippet[firstline=16, lastline=22]{\shopdir/SmtpMailer.java}
+
+\textbf{What remains:} only Connascence of Name and Type, and only towards small interfaces. These are the
+weakest forms, and the compiler checks them.
+
+\section*{Exercise 3.2: Event Sourcing -- Task Management System}
+
+The task state is never stored, only the events; the event log is the single source of truth (slides 33, 35).
+
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+  \toprule
+  \code{eventStore.ts}    & \code{Event}, \code{EventStore}, \code{InMemoryEventStore} as given on the sheet \\
+  \code{task.ts}          & \code{Task}, \code{TaskState} as given on the sheet \\
+  \code{projector.ts}     & \code{Projector<S>} as given on the sheet \\
+  \code{taskEvents.ts}    & one type per event (\code{TaskCreated}, \code{TaskCompleted}, \code{TaskReopened},
+                            \code{TaskCommentAdded}) with its payload, so that \code{inputData} is typed inside
+                            the projector \\
+  \code{taskProjector.ts} & \code{TaskProjector} implements \code{Projector<TaskState>} \\
+  \code{main.ts}          & usage example from the sheet, extended by a second task, complete and reopen \\
+  \bottomrule
+\end{tabularx}
+
+\textbf{\code{apply(state, event)}} looks at \code{event.type} and returns the next state:
+\begin{itemize}
+  \item \code{TaskCreated} adds a task with status ``open'' and no comments.
+  \item \code{TaskCompleted} sets the status to ``completed''.
+  \item \code{TaskReopened} sets the status to ``open'' again.
+  \item \code{TaskCommentAdded} appends the comment to the comments of the task.
+\end{itemize}
+
+\textbf{\code{getCurrentState(events)}} starts with the empty state \code{\{\}} and calls \code{apply} for
+every event, in the order they were stored (\code{reduce}). The last result is the current state: one
+\code{TaskState} with all tasks. This is the replay from slide 36.
+
+\textbf{Immutability.} \code{apply} never assigns into the given state. The state is copied with
+\code{\{ ...state, [id]: newTask \}}, the task with \code{\{ ...task, status: ... \}} and the comments with
+\code{[...task.comments, comment]} instead of \code{push}. The tests freeze the old state
+(\code{Object.freeze}), so any write would throw.
+
+\textbf{Events that do not fit} are ignored, and the state stays the same:
+\begin{itemize}
+  \item an event for a task id that does not exist,
+  \item a second \code{TaskCreated} for an existing id (the first one counts),
+  \item an unknown event type.
+\end{itemize}
+Reason: events are immutable and stay in the log forever (slide 33), so a replay must never fail because of
+one old event. Checking whether an action is allowed belongs to the place where the event is appended, not to
+the projector.
+
+\textbf{What the tests also show:} the same events give the same state every time (replay is deterministic),
+and replaying only the first events gives the state at an earlier point in time (slide 38).
+
+The complete projector (\code{taskProjector.ts}):
+
+\snippet[style=ts, firstline=8, lastline=53]{\esdir/src/taskProjector.ts}
+
+\newpage
+The immutability test (\code{taskProjector.test.ts}):
+
+\snippet[style=ts, firstline=64, lastline=81]{\esdir/test/taskProjector.test.ts}
+
+\section*{Exercise 3.3: Design Pattern -- State vs.\ Strategy}
+
+Source for the two patterns: Gamma, Helm, Johnson, Vlissides, \emph{Design Patterns} (1994), chapters ``State''
+and ``Strategy''.
+
+\subsection*{The two patterns in short}
+
+\begin{description}
+  \item[Strategy] defines a family of algorithms, puts each one into its own class behind a common interface
+    and makes them interchangeable. A context object holds one strategy and delegates the work to it. Example
+    from this sheet: \code{ShippingMethod} in exercise 3.1 with \code{StandardShipping} and
+    \code{ExpressShipping}.
+  \item[State] lets an object change its behaviour when its internal state changes; from outside it looks as
+    if the object had changed its class. Every state is its own class behind a common interface. The context
+    holds the current state object, delegates to it, and the state object is replaced when the state changes.
+    Example: an order that is new $\rightarrow$ paid $\rightarrow$ shipped. \code{ship()} works in the state
+    ``paid'' and switches the order to ``shipped''; in the state ``new'' the same call is rejected.
+\end{description}
+
+\subsection*{Commonalities}
+
+\begin{itemize}
+  \item Both are behavioural object patterns: they distribute behaviour through object composition, not
+    through inheritance (slide 49).
+  \item The structure is the same: a context holds a reference to an interface, several concrete classes
+    implement it, and the context delegates calls to the object it currently holds. The class diagrams of both
+    patterns look identical.
+  \item Both replace if/else or switch chains by polymorphism. A new strategy or a new state is a new class,
+    and existing code stays closed (OCP, slide 25).
+  \item In both the behaviour of the context can change at runtime, because only the referenced object is
+    exchanged; with inheritance this would be fixed at compile time.
+  \item Both kinds of objects can be shared between contexts if they carry no data of their own (slide 44:
+    ``sharing strategies'', ``sharing state'' $\rightarrow$ Flyweight).
+\end{itemize}
+
+\subsection*{Differences}
+
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+  \toprule
+  & \textbf{Strategy} & \textbf{State} \\
+  \midrule
+  Intent & HOW something is done: several ways to solve the same task (e.g.\ several ways to compute the
+    shipping cost) & WHAT the object does depends on the situation it is in: the same call does different
+    things, or is not allowed at all \\
+  Who chooses the object & The client chooses it from outside and passes it in; it is usually set once &
+    The change happens inside, as a result of method calls; the client normally does not know which state
+    objects exist \\
+  Knowledge of each other & The strategies are independent and do not know each other & The states know their
+    successors (transitions) and often hold a reference back to the context to set the next state \\
+  Transitions & There are none; a strategy never replaces itself by another one & Transitions are the core of
+    the pattern; together the state classes form a state machine \\
+  Size of the interface & Usually one method, the algorithm & One method per action of the context, and every
+    state has to answer every action \\
+  Lifetime & Typically stays the same for the whole lifetime of the context (or for one call) & Is expected
+    to change many times during the lifetime of the context \\
+  What it replaces & One condition that selects an algorithm (\code{switch (method)}) & The same condition
+    over a status field, repeated in many methods (\code{if (status == 1)}) \\
+  \bottomrule
+\end{tabularx}
+
+\subsection*{Summary}
+
+\begin{itemize}
+  \item Same structure, different intent.
+  \item Strategy: the client plugs in one of several interchangeable algorithms.
+  \item State: the object itself moves through its states and behaves differently in each of them.
+  \item Rule of thumb: if the objects replace each other on their own, it is State; if somebody from outside
+    picks one, it is Strategy.
+\end{itemize}
+
+\end{document}
