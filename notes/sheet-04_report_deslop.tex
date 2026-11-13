@@ -1,0 +1,292 @@
+% Plain-English ("deslop") version of sheet-04_report.tex. Same content, same layout base.
+% Build from this folder: pdflatex sheet-04_report_deslop.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{parskip}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Sheet 4: Requirements, Use Cases and Deep Modules}, pdfauthor={Luca Jenewein}}
+
+\setlist{nosep, leftmargin=*}
+\lstset{language=Java, basicstyle=\ttfamily\footnotesize, frame=single, columns=fullflexible,
+  keepspaces=true, showstringspaces=false, breaklines=true, aboveskip=0.8em, belowskip=0.4em}
+
+% Sans-serif headings (the standard article definitions plus \sffamily)
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus .2ex}%
+  {\normalfont\Large\bfseries\sffamily}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-3.25ex \@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+  {\normalfont\large\bfseries\sffamily}}
+\makeatother
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\sheetdir}{../labs/sheet-04}
+\newcommand{\maildir}{\sheetdir/src/main/java/at/ac/uibk/sesdp/sheet04/mail}
+\newcommand{\testdir}{\sheetdir/src/test/java/at/ac/uibk/sesdp/sheet04/mail}
+\newcommand{\orig}[1]{\emph{``#1''}}
+\newcommand{\problem}{\textbf{Problem:} }
+\newcommand{\better}{\textbf{Better:} }
+
+\begin{document}
+\raggedright
+
+\begin{center}
+  {\Large\bfseries\sffamily Software Design and Software Development Processes}\\[0.4em]
+  {\large\sffamily Sheet 4: Requirements, Use Cases and Deep Modules}\\[0.4em]
+  Luca Jenewein \quad\textperiodcentered\quad WS 2026/27
+\end{center}
+
+Slide numbers refer to the lecture slides ``Part 4 -- Architectural Design I.'' My project is MeetingMosaiq,
+a web app that turns meeting recordings into a transcript and a summary. The code of exercise 4.3 is in
+\texttt{src/main/java/at/ac/uibk/sesdp/sheet04/mail}. The tests are in \texttt{src/test/java}
+(\texttt{mvn test}).
+
+\section*{Exercise 4.1: Improve Poorly Described Requirements}
+
+\begin{enumerate}[itemsep=0.6em]
+  \item \orig{The system must be 99.99\% available.}\\
+    \problem The requirement names no time period and does not define ``available.''\\
+    \better The web shop shall be available at least 99.99\,\% of each calendar month (about four minutes of
+    downtime). Available means that the start page answers an external check with HTTP 200 within five
+    seconds. The check runs once per minute.
+
+  \item \orig{The customer can order from anywhere.}\\
+    \problem ``Anywhere'' can mean any device, any place or any country, and ``can'' is not binding.\\
+    \better The system shall allow a registered customer to place an order in the current versions of Chrome,
+    Firefox, Safari and Edge. The system shall support desktop and mobile devices with a screen width of at
+    least 360\,px.
+
+  \item \orig{A website must normally be viewed within 500 milliseconds.}\\
+    \problem ``Normally'' and ``viewed'' are vague, and the requirement gives no load.\\
+    \better The system shall deliver every page of the web shop within 500\,ms for 95\,\% of all requests at up
+    to 200 concurrent users. The time runs from the request to the completely loaded page.
+
+  \item \orig{The software must comply with the current state of the art.}\\
+    \problem This is a goal, not a requirement: nobody can test it, and the state of the art changes every
+    year.\\
+    \better Name the concrete standards, for example: The system shall transmit all data with TLS 1.3. The web
+    shop shall fulfil WCAG 2.1 level AA.
+
+  \item \orig{The system must be able to export selected data.}\\
+    \problem The requirement does not say which data, who selects it and how, or in which format.\\
+    \better The system shall allow an administrator to export all orders between a start date and an end date
+    as a CSV file. The file has one line per order with order number, date, customer number and total amount.
+
+  \item \orig{The login details are entered to log a user in.}\\
+    \problem The sentence is passive and describes what the user does, not what the system does. It does not
+    define ``login details,'' and the error case is missing.\\
+    \better The system shall log a user in when the entered e-mail address and password match a registered
+    account. Otherwise the system shall show the message ``E-mail or password is wrong.'' After 5 failed
+    attempts in a row, the system shall lock the account for 15 minutes.
+
+  \item \orig{The system is intended to enable the customer to collect the products \dots}\\
+    \problem The sentence has five problems:
+    \begin{itemize}
+      \item It packs four requirements into one sentence.
+      \item ``Is intended to'' and ``should'' are not binding.
+      \item ``A certain currency'' and ``a different delivery address'' are vague.
+      \item ``In case'' is incomplete.
+      \item It uses ``customer'' and ``users'' for the same role.
+    \end{itemize}
+    \better Split it into single requirements and use one term, customer:
+    \begin{enumerate}[label=7.\arabic*, leftmargin=2.4em]
+      \item The system shall allow a customer to add products to a shopping cart, to change their quantity and
+        to remove them.
+      \item The system shall allow a customer to pay for the products in the shopping cart in EUR, CHF or USD.
+      \item The system shall allow a customer to enter a delivery address for each order that differs from the
+        billing address.
+      \item The system shall allow a customer to cancel an order within 24 hours after submitting it. The
+        system shall then refund the amount paid.
+    \end{enumerate}
+\end{enumerate}
+
+\section*{Exercise 4.2: Requirements and Use Cases -- Your Own Project}
+
+\subsection*{1. Functional requirements}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  \toprule
+  FR1 & The system shall allow a person to register with an e-mail address and a password and to log in with
+        them. \\
+  FR2 & The system shall allow a logged-in member to upload an audio recording with an optional title, either
+        privately or into one of the member's groups. The system shall accept MP3, WAV, M4A and WebM recordings
+        of at most 20\,MB and 5 minutes. \\
+  FR3 & The system shall reject a file that is not readable audio or that exceeds a limit, and shall tell the
+        member the reason. In this case the system creates no meeting. \\
+  FR4 & The system shall create a transcript of every uploaded recording and store it with the meeting. \\
+  FR5 & The system shall generate a summary from the transcript and store it with the meeting. \\
+  FR6 & The system shall show the processing state of every meeting (queued, transcribing, summarizing, ready,
+        failed). For a failed meeting the system shall show the error and allow the member to start the
+        processing again. \\
+  FR7 & The system shall show a private meeting only to the member who uploaded it. The system shall show a
+        group meeting only to the members of the group and to the owners and admins of the workspace. \\
+  FR8 & The system shall allow the owners and admins of a business workspace to add members by their e-mail
+        address and to create groups. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection*{2. Non-functional requirements}
+
+\begin{description}[style=nextline, itemsep=0.5em]
+  \item[NFR1, performance]
+    The system shall show the list of meetings within 1 second for 95\,\% of the requests, with 100 meetings in
+    the workspace.\\
+    \textbf{Measure:} User response time (slide 15, speed).\\
+    \textbf{Check:} Load 100 test meetings, send 100 requests and measure the time of each.
+  \item[NFR2, usability]
+    A new member shall be able to register, upload a recording and open its summary within five minutes without
+    training. The waiting time for the processing does not count.\\
+    \textbf{Measure:} Task completion time (slide 15, ease of use).\\
+    \textbf{Check:} Five people outside the team do the task while we stop the time. At least four of them
+    have to manage it.
+  \item[NFR3, dependability]
+    A failed transcription or summary shall never lose stored data. After 100\,\% of the failed runs, the audio
+    and a finished transcript are still there, and the system shows the meeting as failed.\\
+    \textbf{Measure:} Probability of data corruption = 0 (slide 15, robustness).\\
+    \textbf{Check:} Automated tests let the AI provider fail in each step and then check audio, transcript and
+    state.
+\end{description}
+
+\subsection*{3. Use case diagram}
+
+\begin{center}
+  \includegraphics[width=0.75\textwidth]{\sheetdir/use-case-diagram.pdf}
+\end{center}
+
+\subsection*{4. Use case description: Upload meeting recording}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  \toprule
+  Actors         & Member (starts the use case), AI provider (external system) \\
+  Preconditions  & The member is logged in. \\
+  Postconditions & The system has stored audio, transcript and summary. The meeting has the state ``ready'' and
+                   is visible according to FR7. \\
+  \bottomrule
+\end{tabularx}
+
+\textbf{Main flow}
+\begin{enumerate}
+  \item The member chooses ``upload,'' enters an optional title, selects an audio file and optionally a group.
+  \item The system checks the file (readable audio, size, duration) and stores it.
+  \item The system shows the new meeting with the state ``queued.''
+  \item The system sends the audio to the AI provider and stores the returned transcript.
+  \item The system lets the AI provider write a summary of the transcript and stores it.
+  \item The system shows the meeting as ``ready.''
+  \item The member opens the meeting and reads the transcript and the summary.
+\end{enumerate}
+
+\textbf{Alternative flow 2a: the file is not valid}
+\begin{enumerate}[label=2a.\arabic*, leftmargin=2.6em]
+  \item The system shows the reason (no audio, larger than 20\,MB or longer than 5 minutes).
+  \item The system creates no meeting, and the use case continues at step 1.
+\end{enumerate}
+
+\textbf{Exceptional flow 4a: the AI provider fails (also possible in step 5)}
+\begin{enumerate}[label=4a.\arabic*, leftmargin=2.6em]
+  \item The system keeps the audio (and the transcript, if it exists) and shows the meeting as ``failed''
+    together with the error.
+  \item The member chooses ``retry,'' and the use case continues at step 4 (or at step 5 if the transcript
+    already exists).
+\end{enumerate}
+
+\newpage
+\section*{Exercise 4.3: Complexity and Deep Modules}
+
+This is the code from the sheet. Similar code sits in four more places:
+
+\begin{lstlisting}
+MailSession session = new MailSession("smtp.shop.at", 587);
+session.setTls(true);
+session.login("shop", System.getenv("MAIL_PASSWORD"));
+MailMessage message = new MailMessage(session);
+message.setHeader("Content-Type", "text/plain; charset=UTF-8");
+message.setFrom("noreply@shop.at");
+message.setTo(order.email);
+message.setSubject("Your order " + order.id);
+message.setBody(TemplateEngine.render("order_confirmation.txt", order));
+session.send(message);
+session.logout();
+\end{lstlisting}
+
+\subsection*{1. Shallow modules}
+
+The module is shallow: its interface is almost as complex as its implementation (slide 62).
+\begin{itemize}
+  \item One mail needs 2 classes and 11 calls.
+  \item The caller has to know host, port, TLS, user, password, header, sender and the order of the calls
+    (login $\rightarrow$ send $\rightarrow$ logout).
+  \item The module only transports the mail. The caller does everything else.
+\end{itemize}
+
+Another provider (for example an HTTP API instead of SMTP) or HTML mails cause these symptoms:
+\begin{description}
+  \item[Change amplification] A developer has to change one decision in all five copies (order confirmation,
+    checkout, shipping, cancellation, password reset). For the provider these are host, port and login; for
+    HTML these are Content-Type and template.
+  \item[Cognitive load] Whoever sends or changes a mail has to understand SMTP details (port 587, TLS,
+    charset, \texttt{MAIL\_PASSWORD}), although the task is only to tell the customer something.
+  \item[Unknown unknowns] Nothing in the code says that there are five copies. A forgotten copy (for example
+    password reset) still compiles, and the team notices it only when its mails stop arriving or stay plain text.
+\end{description}
+
+\subsection*{2. Dependencies in my own project (MeetingMosaiq)}
+
+\begin{description}
+  \item[Flow] The upload creates the meeting with its audio. The background worker transcribes it and then
+    writes the summary from the transcript. \emph{Visible:} \texttt{process\_meeting} calls the steps in this
+    order.
+  \item[Sharing] The web app and the background worker both write the same meeting row in the database (state,
+    transcript, summary) without calling each other. \emph{Hidden:} the upload code does not show that the
+    background worker also changes the row.
+  \item[Timing] Only one processing run per meeting may be active. ``Retry'' must not start a second run while
+    the first one is still active. \emph{Hidden:} the rule only exists as a state check inside retry, and a
+    mistake shows up only if two requests arrive at the same moment.
+\end{description}
+
+As slide 60 says, the flow dependency is visible; the sharing and timing dependencies are hidden.
+
+\newpage
+\subsection*{3. Deep module}
+
+The deep interface has one method (\texttt{Mailer.java}):
+
+\lstinputlisting[firstline=3, emptylines=0]{\maildir/Mailer.java}
+
+A caller now needs 1 call instead of 11:
+
+\begin{lstlisting}
+mailer.send(order.email, "Your order " + order.id, "order_confirmation", order);
+\end{lstlisting}
+
+\texttt{SmtpMailer} is the only class that uses \texttt{MailSession}, \texttt{MailMessage} and
+\texttt{TemplateEngine}. These three are stand-ins here, because the real module is not part of the sheet.
+
+\lstinputlisting[firstline=3, emptylines=0]{\maildir/SmtpMailer.java}
+
+The test checks what the stand-in session received (\texttt{SmtpMailerTest.java}, first of three tests;
+\texttt{mailer} is a \texttt{SmtpMailer} created with \texttt{session}):
+
+\lstinputlisting[firstline=17, lastline=26, emptylines=0]{\testdir/SmtpMailerTest.java}
+
+\begin{description}
+  \item[What it hides] TLS, login and password, the order login $\rightarrow$ send $\rightarrow$ logout,
+    Content-Type and charset, the sender address and the template rendering. The shop passes host and port
+    once, where it creates the \texttt{SmtpMailer}.
+  \item[Other provider] The shop adds one class that implements \texttt{Mailer} and changes the one line that
+    creates the mailer. No caller changes.
+  \item[HTML mails] Only \texttt{SmtpMailer} changes: the Content-Type, and \texttt{.html} instead of
+    \texttt{.txt}. The callers pass only the template name without extension.
+  \item[Result] Change amplification is gone, the SMTP knowledge sits in one class, and no copies remain that
+    someone could forget.
+\end{description}
+
+\end{document}

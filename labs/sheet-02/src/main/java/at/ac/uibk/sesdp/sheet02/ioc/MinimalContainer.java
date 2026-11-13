@@ -6,7 +6,6 @@ import java.util.Map;
 
 public class MinimalContainer {
 
-    // interface -> implementation, e.g. Greeter -> EnglishGreeter
     private final Map<Class<?>, Class<?>> types = new HashMap<>();
 
     public <I, C extends I> void register(Class<I> iface, Class<C> implementation) {

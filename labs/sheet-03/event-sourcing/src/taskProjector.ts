@@ -3,8 +3,7 @@ import type { Projector } from "./projector";
 import type { Task, TaskState } from "./task";
 import type { TaskEvent } from "./taskEvents";
 
-// Rebuilds the task state from events.
-// No state is ever changed: every step returns a new object and leaves the old one as it was.
+
 export class TaskProjector implements Projector<TaskState> {
   apply(state: TaskState, event: Event): TaskState {
     const taskEvent = event as TaskEvent;
@@ -23,13 +22,11 @@ export class TaskProjector implements Projector<TaskState> {
         return this.updateTask(state, id, (task) => ({ ...task, comments: [...task.comments, comment] }));
       }
       default:
-        // Unknown event types are ignored
         return state;
     }
   }
 
   getCurrentState(events: Event[]): TaskState {
-    // Start with an empty state and apply the events one after the other
     const emptyState: TaskState = {};
     return events.reduce((state, event) => this.apply(state, event), emptyState);
   }

@@ -2,7 +2,6 @@ package at.ac.uibk.sesdp.sheet02.srp;
 
 import java.io.PrintStream;
 
-// Prints a book as plain text. Changes only if the console output format changes.
 public class ConsoleBookPrinter implements BookPrinter {
 
     private final PrintStream out;
