@@ -1,0 +1,268 @@
+% Source of labs/sheet-05/report.pdf. Build from this folder: pdflatex sheet-05_report.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{parskip}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Sheet 5: Risk Storming, Fitness Functions and Architectural Quanta}, pdfauthor={Luca Jenewein}}
+
+% Sans-serif headings (the standard article definitions plus \sffamily)
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus .2ex}%
+  {\normalfont\Large\bfseries\sffamily}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-3.25ex \@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+  {\normalfont\large\bfseries\sffamily}}
+\makeatother
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Colours of the risk matrix (lecture slides, Part 5, slide 50)
+\definecolor{risklow}{HTML}{AEC8B0}
+\definecolor{riskmedium}{HTML}{FFD24D}
+\definecolor{riskhigh}{HTML}{EC8080}
+\newcommand{\lo}[1]{\cellcolor{risklow}#1}
+\newcommand{\me}[1]{\cellcolor{riskmedium}#1}
+\newcommand{\hi}[1]{\cellcolor{riskhigh}#1}
+% Colours of the cost and benefit curves of a quantum (Part 5, slide 29)
+\definecolor{benefit}{HTML}{1F4E79}
+\definecolor{cost}{HTML}{CC2222}
+\newcommand{\benefit}{\textcolor{benefit}{\sffamily\bfseries Benefit:} }
+\newcommand{\cost}{\textcolor{cost}{\sffamily\bfseries Cost:} }
+
+\newcommand{\sheetdir}{../labs/sheet-05}
+\lstset{basicstyle=\ttfamily\scriptsize, frame=single, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, breaklines=true, aboveskip=0.6em, belowskip=0.4em}
+
+\begin{document}
+\raggedright
+
+\begin{center}
+  {\Large\bfseries\sffamily Software Design and Software Development Processes}\\[0.4em]
+  {\large\sffamily Sheet 5: Risk Storming, Fitness Functions and Architectural Quanta}\\[0.4em]
+  Luca Jenewein \quad\textperiodcentered\quad WS 2026/27
+\end{center}
+
+My project is MeetingMosaiq, a web app that turns meeting recordings into a transcript and a summary.
+
+\section*{Exercise 5.1: Risk Storming}
+
+\subsection*{1. Architecture diagram}
+
+The diagram shows the system as it runs today with Docker Compose. The numbers 1--8 name the connections.
+
+\begin{center}
+  \includegraphics[width=\textwidth]{\sheetdir/container-diagram.pdf}
+\end{center}
+
+\subsection*{2. Identification}
+
+Risk is likelihood times impact:
+
+\begin{center}
+\begin{tikzpicture}[x=2.3cm, y=-0.75cm, font=\sffamily\footnotesize]
+  \foreach \impact in {1,2,3} {
+    \foreach \likelihood in {1,2,3} {
+      \pgfmathtruncatemacro{\risk}{\impact*\likelihood}
+      \ifnum\risk<3 \def\cell{risklow}\else\ifnum\risk<6 \def\cell{riskmedium}\else\def\cell{riskhigh}\fi\fi
+      \node[fill=\cell, minimum width=2.22cm, minimum height=0.68cm, font=\sffamily\bfseries] at (\likelihood,\impact) {\risk};
+    }
+  }
+  \foreach \level/\name in {1/Low (1), 2/Medium (2), 3/High (3)} {
+    \node at (\level,0.15) {\name};
+    \node[anchor=east] at (0.45,\level) {\name};
+  }
+  \node[font=\sffamily\footnotesize\bfseries] at (2,-0.55) {likelihood};
+  \node[font=\sffamily\footnotesize\bfseries, rotate=90] at (-0.45,2) {impact};
+  \foreach \x/\cell/\name in {0.6/risklow/low (1--2), 1.6/riskmedium/medium (3--4), 2.8/riskhigh/high (6--9)} {
+    \node[fill=\cell, minimum size=0.25cm, inner sep=0pt] (legend) at (\x,4.05) {};
+    \node[anchor=west] at (legend.east) {\name};
+  }
+\end{tikzpicture}
+\end{center}
+
+My ratings of every container and connection, as likelihood $\times$ impact $=$ risk:
+
+\begin{center}
+{\sffamily\small
+\arrayrulecolor{white}\setlength{\arrayrulewidth}{1.5pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l|c|c|c@{}}
+  & \textbf{Availability} & \textbf{Security} & \textbf{Data integrity} \\ \hline
+  Web app                         & \hi{$2\times3=6$} & \lo{$1\times2=2$} & \lo{$1\times1=1$} \\ \hline
+  Backend API                     & \hi{$2\times3=6$} & \hi{$2\times3=6$} & \lo{$1\times2=2$} \\ \hline
+  Worker                          & \me{$2\times2=4$} & \lo{$1\times2=2$} & \lo{$1\times2=2$} \\ \hline
+  Database                        & \me{$1\times3=3$} & \me{$1\times3=3$} & \hi{$2\times3=6$} \\ \hline
+  Media storage                   & \lo{$1\times2=2$} & \me{$1\times3=3$} & \me{$2\times2=4$} \\ \hline
+  1\quad User $\to$ Web app              & \lo{$1\times2=2$} & \hi{$2\times3=6$} & \lo{$1\times1=1$} \\ \hline
+  2\quad Web app $\to$ Backend API       & \me{$1\times3=3$} & \me{$1\times3=3$} & \lo{$1\times1=1$} \\ \hline
+  3\quad Backend API $\to$ Database      & \me{$1\times3=3$} & \lo{$1\times2=2$} & \lo{$1\times2=2$} \\ \hline
+  4\quad Backend API $\to$ Media storage & \lo{$1\times2=2$} & \lo{$1\times2=2$} & \lo{$1\times2=2$} \\ \hline
+  5\quad Worker $\to$ Database           & \lo{$1\times2=2$} & \lo{$1\times2=2$} & \lo{$1\times2=2$} \\ \hline
+  6\quad Worker $\to$ Media storage      & \lo{$1\times2=2$} & \lo{$1\times2=2$} & \lo{$1\times2=2$} \\ \hline
+  7\quad Worker $\to$ AI provider        & \hi{$3\times2=6$} & \me{$1\times3=3$} & \me{$2\times2=4$} \\ \hline
+  8\quad Backend API $\to$ AI provider   & \me{$2\times2=4$} & \lo{$1\times2=2$} & \lo{$1\times1=1$} \\
+\end{tabular}}
+\end{center}
+
+Why I rate these risks medium or high:
+
+{\small
+\arrayrulecolor{white}\setlength{\arrayrulewidth}{1.5pt}\renewcommand{\arraystretch}{1.15}
+\textbf{\sffamily Availability}\par\vspace{0.2em}
+\begin{tabularx}{\textwidth}{@{}p{2.3cm}|>{\sffamily\bfseries}c|Y@{}}
+  Web app       & \hi{6} & It runs only once and still in a development setup. If it fails, nobody can open the app. \\ \hline
+  Backend API   & \hi{6} & Same as the web app, and every action in the app needs it. \\ \hline
+  Worker        & \me{4} & It processes one recording at a time, so a long one makes all others wait. \\ \hline
+  Database      & \me{3} & It rarely fails, but everything is stored here. Without it, the whole app is down. \\ \hline
+  2 and 3       & \me{3} & They rarely fail, but every request needs them. \\ \hline
+  7             & \hi{6} & We do not control the AI provider. If it is down, no recording can be processed. \\ \hline
+  8             & \me{4} & The chat waits for the answer of the AI provider. If the provider is slow, the chat hangs. \\
+\end{tabularx}
+
+\textbf{\sffamily Security}\par\vspace{0.2em}
+\begin{tabularx}{\textwidth}{@{}p{2.3cm}|>{\sffamily\bfseries}c|Y@{}}
+  Backend API   & \hi{6} & It decides who may see which meeting. One mistake shows the meetings of one company to another. \\ \hline
+  Database      & \me{3} & It is hard to reach from outside, but all transcripts and passwords are in one place. \\ \hline
+  Media storage & \me{3} & It is hard to reach from outside, but the recordings are confidential and not encrypted. \\ \hline
+  1             & \hi{6} & The connection is not encrypted yet (no HTTPS), so passwords and recordings can be read on the way. \\ \hline
+  2             & \me{3} & All data is requested through it. A request without a login check would be open to everyone. \\ \hline
+  7             & \me{3} & Confidential recordings are sent to an external company. It processes them in the EU and does not store them or train on them, but the damage would be high. \\
+\end{tabularx}
+
+\textbf{\sffamily Data integrity}\par\vspace{0.2em}
+\begin{tabularx}{\textwidth}{@{}p{2.3cm}|>{\sffamily\bfseries}c|Y@{}}
+  Database      & \hi{6} & There is no backup yet. If the data is lost, all meetings are gone. \\ \hline
+  Media storage & \me{4} & There is no backup either. A lost recording cannot be played or processed again. \\ \hline
+  7             & \me{4} & The AI can invent or leave out text. Then a wrong transcript is stored. \\
+\end{tabularx}}
+
+\subsection*{4. Mitigation}
+
+\textbf{\sffamily Risk 1: the AI provider is down} (connection 7, availability)
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Before     & \colorbox{riskhigh}{$3\times2=6$} We do not control the AI provider. If it is down, no recording can be processed. \\[0.3em]
+  Mitigation & A second AI provider as backup, for example Cortecs. If the first provider fails, the worker sends the same request to the second one. \\[0.3em]
+  Cost       & Effort: low, about one day. The app can already transcribe through Cortecs in tests, only the automatic switch is missing. \\
+             & Money: a second account that we pay only when we use it. \\
+             & Complexity: two providers to configure and test, and recordings can go to a second external company. \\[0.3em]
+  After      & \colorbox{risklow}{$1\times2=2$} Both providers rarely fail at the same time, so the likelihood drops from 3 to 1. \\
+\end{tabularx}
+
+\textbf{\sffamily Risk 2: the data is lost} (database, data integrity)
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Before     & \colorbox{riskhigh}{$2\times3=6$} There is no backup yet. If the data is lost, all meetings are gone. \\[0.3em]
+  Mitigation & An automatic backup of the database and the recordings every night, stored in a second place. We test once that we can restore it. \\[0.3em]
+  Cost       & Effort: low, about one day for the backup job and the restore test. \\
+             & Money: storage for the copies, a few euros per month. \\
+             & Complexity: low, but the backups are confidential too and must be protected like the database. \\[0.3em]
+  After      & \colorbox{risklow}{$2\times1=2$} A loss is as likely as before, but we lose at most one day, so the impact drops from 3 to 1. \\
+\end{tabularx}
+
+\section*{Exercise 5.2: Fitness Function for the Top Risk}
+
+\subsection*{1. Definition}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Risk             & \colorbox{riskhigh}{$3\times2=6$} The AI provider is down (connection 7, availability). \\[0.3em]
+  Characteristic   & Availability. \\[0.3em]
+  Fitness function & A test looks at the configuration of our backend and counts the AI providers. It fails if fewer than two different providers are configured. \\[0.3em]
+  What it prevents & That we depend on a single AI provider. If somebody removes or forgets the backup provider (risk 1 in 5.1.4), the test fails before the change is merged. \\
+\end{tabularx}
+
+\subsection*{2. Classification}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Atomic    & It checks one characteristic (availability) in one place, the provider configuration. \\
+  Triggered & It runs together with the other tests before a change is merged, not all the time. \\
+  Static    & The expected result is fixed: at least two providers. \\
+  Automated & The test decides pass or fail, no person has to judge. \\
+\end{tabularx}
+
+\subsection*{3. Implementation}
+
+The test is in our project in \texttt{backend/config/tests.py}. A copy is in the folder \texttt{fitness-function}.
+
+\lstinputlisting[language=Python]{\sheetdir/fitness-function/tests.py}
+
+Run of 4 December 2026. The test fails, because today only one AI provider is configured. It passes as soon
+as the backup provider of risk 1 is added.
+
+\lstinputlisting{\sheetdir/fitness-function/run-output.txt}
+
+When it runs: together with the other backend tests, before a change is merged. We start the tests by hand,
+because the project has no CI pipeline yet. Until the backup provider exists, the failing test stays on its
+own branch.
+
+\section*{Exercise 5.3: Architectural Quanta and ADR}
+
+\subsection*{1. Quanta}
+
+\begin{center}
+  \includegraphics[width=\textwidth]{\sheetdir/quanta-diagram.pdf}
+\end{center}
+
+Our system has one quantum. These forces hold its parts together:
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Shared database   & Backend API and Worker read and write the same tables, and the job queue is in the same database. \\
+  Same code         & Backend API and Worker are built from the same code, so they are always deployed in the same version. \\
+  Synchronous calls & The Web app can do nothing without the Backend API: every action is a direct request, and both share one login. \\
+  Shared files      & Backend API and Worker use the same media storage. \\
+\end{tabularx}
+
+The AI provider is not part of the quantum. It is an external system that we do not deploy.
+
+\subsection*{2. ADR}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Title        & ADR 1: Keep MeetingMosaiq as one quantum \\[0.3em]
+  Status       & Proposed \\[0.3em]
+  Context      & We are a team of three and build the app in one semester. All parts share one database and are deployed together. A second quantum would let us deploy and scale one part alone, but it needs its own database, its own deployment and an interface to the rest. For three people this costs more than it brings. \\[0.3em]
+  Decision     & We keep one quantum: one backend code base, one database, one deployment. We do not split off the worker or the web app. \\[0.3em]
+  Consequences & \benefit the app stays simple to build, test and run, and a change needs no coordination between services. \\
+               & \cost we can only deploy and scale everything together, and a failure of the database stops the whole app. If the team or the load grows, we have to decide again. \\[0.3em]
+  Compliance   & By hand, in the review of every pull request: the reviewer checks that the change adds no second database and no new service. If we need one, we write a new ADR first. \\
+\end{tabularx}
+
+\subsection*{3. Scaling up}
+
+Yes, with 100 developers in ten teams I would decide differently. Conway's law says that a system copies the
+communication structure of its organization. Ten teams cannot work on one quantum without talking to each
+other all the time: every release would need all of them. So the architecture should look like the teams,
+with feature teams that each own a quantum.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}llYc@{}}
+    & \textbf{\sffamily Quantum} & \textbf{\sffamily Contains} & \textbf{\sffamily Teams} \\
+  1 & Accounts     & login, workspaces, members, access rights & 1 \\
+  2 & Recording    & recording in the browser, upload, audio storage & 2 \\
+  3 & Processing   & transcription and summaries with the AI provider & 2 \\
+  4 & Knowledge    & search and chat over meetings and documents & 2 \\
+  5 & Integrations & calendar, access for external chat clients & 1 \\
+  6 & Web shell    & navigation and design that all features share & 1 \\
+    & Platform     & deployment, monitoring and tools for the other teams, no quantum of its own & 1 \\
+\end{tabularx}}
+
+Every quantum has its own database and its own deployment and contains its part of the user interface. The
+quanta send each other messages instead of sharing tables, for example ``recording uploaded'' from Recording
+to Processing.
+
+What changes in the ADR:
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Context      & 100 developers in ten teams instead of three people. With one quantum, every team waits for all others at every release. \\[0.3em]
+  Decision     & We split the system into six quanta along the features. One or two teams own each quantum. \\[0.3em]
+  Consequences & \benefit teams deploy and scale on their own, and a failure stays inside one quantum. \\
+               & \cost six databases and deployments to run, interfaces between the quanta to keep stable, and tests of the whole system get harder. \\
+\end{tabularx}
+
+\end{document}

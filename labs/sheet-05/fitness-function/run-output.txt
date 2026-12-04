@@ -1,0 +1,26 @@
+$ docker compose run --rm --no-deps backend pytest config/tests.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.13.7, pytest-9.2.0, pluggy-1.7.0 -- /venv/bin/python
+cachedir: .pytest_cache
+django: version: 5.2.18, settings: config.settings (from ini)
+rootdir: /app
+configfile: pyproject.toml
+plugins: anyio-4.15.1, django-4.14.0
+collecting ... collected 1 item
+
+config/tests.py::test_at_least_two_ai_providers_are_configured FAILED    [100%]
+
+=================================== FAILURES ===================================
+________________ test_at_least_two_ai_providers_are_configured _________________
+
+    def test_at_least_two_ai_providers_are_configured():
+        providers = ai_providers()
+>       assert len(providers) >= 2, f"Only {len(providers)} AI provider is configured: add a backup provider."
+E       AssertionError: Only 1 AI provider is configured: add a backup provider.
+E       assert 1 >= 2
+E        +  where 1 = len({'https://eu.openrouter.ai/api/v1'})
+
+config/tests.py:14: AssertionError
+=========================== short test summary info ============================
+FAILED config/tests.py::test_at_least_two_ai_providers_are_configured - Asser...
+============================== 1 failed in 0.28s ===============================

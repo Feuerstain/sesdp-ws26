@@ -1,0 +1,59 @@
+% Source of labs/sheet-05/container-diagram.pdf (exercise 5.1.1). Build: pdflatex sheet-05_container-diagram.tex
+% Also of quanta-diagram.pdf (exercise 5.3.1). Build:
+%   pdflatex -jobname=sheet-05_quanta-diagram "\def\showquanta{1}\input{sheet-05_container-diagram.tex}"
+\documentclass[tikz,border=8pt]{standalone}
+\usetikzlibrary{shapes.geometric,arrows.meta}
+
+\tikzset{
+  box/.style={draw, align=center, execute at begin node={\hyphenpenalty=10000 \exhyphenpenalty=10000 }, text width=3.3cm, minimum height=1.7cm, font=\sffamily\footnotesize},
+  container/.style={box},
+  store/.style={box, cylinder, shape border rotate=90, aspect=0.2, text width=2.9cm},
+  external/.style={box, fill=black!12},
+  person/.style={box, rounded corners=8pt},
+  call/.style={-{Stealth[length=2.5mm]}},
+  lbl/.style={fill=white, align=center, font=\sffamily\scriptsize, inner sep=1.5pt}
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+  % system boundary
+  \draw[dashed] (0.2,-8.8) rectangle (13.6,1.9);
+  \node[font=\sffamily\footnotesize] at (11.3,1.55) {\textbf{MeetingMosaiq} [software system]};
+
+  % person and external system
+  \node[person]   (user) at (2.6,3.5)   {\textbf{User}\\{[person]}\\member or admin of a workspace};
+  \node[external] (ai)   at (17.6,-3.6) {\textbf{AI provider}\\{[external system: OpenRouter EU]}\\Voxtral for transcripts, Claude Haiku for summaries and chat};
+
+  % containers
+  \node[container] (web)     at (2.6,0)     {\textbf{Web app}\\{[container: React, TypeScript, Vite]}\\record, upload, read summaries, chat};
+  \node[container] (backend) at (8.6,0)       {\textbf{Backend API}\\{[container: Python, Django]}\\login, workspaces, meetings, chat};
+  \node[container] (worker)  at (8.6,-7.2)    {\textbf{Worker}\\{[container: Python, Django Q2]}\\transcribes and summarises in the background};
+
+  % data stores
+  \node[store] (db)    at (5.7,-3.6)  {\textbf{Database}\\{[container: PostgreSQL]}\\users, meetings, chats, sessions, job queue};
+  \node[store] (media) at (11.5,-3.6) {\textbf{Media storage}\\{[container: file volume]}\\uploaded audio as MP3};
+
+  % connections (numbers are used in sheet-05_report.tex)
+  \draw[call] (user) -- node[lbl, right=2pt] {1: uses\\{[HTTP]}} (web);
+  \draw[call] (web) -- node[lbl, above=2pt] {2: API calls\\{[JSON, multipart]}} (backend);
+  \draw[call] (backend) -- node[lbl] {3: reads, writes,\\queues jobs [SQL]} (db);
+  \draw[call] (backend) -- node[lbl] {4: stores and serves\\audio [file I/O]} (media);
+  \draw[call] (worker) -- node[lbl] {5: takes jobs, writes\\results [SQL]} (db);
+  \draw[call] (worker) -- node[lbl] {6: reads audio\\{[file I/O]}} (media);
+  \draw[call] (worker) -- node[lbl, pos=0.8] {7: transcription,\\summary [HTTPS]} (ai);
+  \draw[call] (backend) -- node[lbl, pos=0.8] {8: chat\\{[HTTPS]}} (ai);
+
+  % legend
+  \node[font=\sffamily\scriptsize, anchor=west] at (0.2,-9.2)
+    {Box = container, cylinder = data store, grey = external system, arrow = direction of the call.};
+
+  % architectural quantum (exercise 5.3.1), only drawn for quanta-diagram.pdf
+  \ifdefined\showquanta
+    \draw[blue!70!black, line width=1.6pt, rounded corners=10pt] (0.5,-8.5) rectangle (13.3,1.25);
+    \node[font=\sffamily\footnotesize\bfseries, text=blue!70!black, anchor=south west] at (0.6,-8.45) {Quantum 1};
+    \node[font=\sffamily\scriptsize, anchor=west] at (0.2,-9.6) {Blue frame = architectural quantum.};
+  \fi
+
+\end{tikzpicture}
+\end{document}
