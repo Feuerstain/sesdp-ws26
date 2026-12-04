@@ -44,6 +44,14 @@ If something is unclear, ask first with `AskUserQuestion` and concrete options i
 - "Your own project" exercises: take the facts from Luca's sheet 1 answers and from the project repo `../Softwareentwurf_Projekt` (MeetingMosaiq, `Meeting_Knowledge_Platform_Specification.md`). Do not invent project details.
 - Do not ask about things that have an obvious default or that the sheet, the slides or the repo answer.
 
+## Report style (LaTeX)
+
+Luca likes it when a report reuses the visual language of the lecture slides (said on 2026-12-04 about sheet 5).
+
+- Where a slide figure fits the exercise, rebuild it in TikZ with the slide's colours (sheet 5: the risk matrix from Part 5, slide 50).
+- Use the same colours to code the related tables and labels, so the meaning carries through the report (sheet 5: rating cells in the matrix colours; benefit in blue and cost in red as on slide 29).
+- Only where the colour carries a meaning from the slides. No decoration, and it must not make the report longer.
+
 ## Layout and commands
 
 - New material: lecture slides go to `materials/vorlesung/NN.pdf`, the sheet PDF to `labs/sheet-NN/sheet_NN.pdf`. Each sheet folder has a `README.md` with deadline, exercises, points and the matching slides.
