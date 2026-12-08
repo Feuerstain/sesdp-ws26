@@ -1,5 +1,6 @@
 % Source of labs/sheet-05/container-diagram.pdf (exercise 5.1.1). Build: pdflatex sheet-05_container-diagram.tex
-% Also of quanta-diagram.pdf (exercise 5.3.1). Build:
+% Also of risk-map.pdf (exercise 5.1.3) and quanta-diagram.pdf (exercise 5.3.1). Build:
+%   pdflatex -jobname=sheet-05_risk-map "\def\showrisks{1}\input{sheet-05_container-diagram.tex}"
 %   pdflatex -jobname=sheet-05_quanta-diagram "\def\showquanta{1}\input{sheet-05_container-diagram.tex}"
 \documentclass[tikz,border=8pt]{standalone}
 \usetikzlibrary{shapes.geometric,arrows.meta}
@@ -14,39 +15,65 @@
   lbl/.style={fill=white, align=center, font=\sffamily\scriptsize, inner sep=1.5pt}
 }
 
+% Agreed ratings (exercise 5.1.3), only drawn for risk-map.pdf.
+% \risks{A likelihood}{A impact}{S likelihood}{S impact}{D likelihood}{D impact}
+\definecolor{risklow}{HTML}{AEC8B0}
+\definecolor{riskmedium}{HTML}{FFD24D}
+\definecolor{riskhigh}{HTML}{EC8080}
+\newcommand{\chip}[3]{%
+  \pgfmathtruncatemacro{\risk}{#2*#3}%
+  \ifnum\risk<3 \def\chipcolour{risklow}\else\ifnum\risk<6 \def\chipcolour{riskmedium}\else\def\chipcolour{riskhigh}\fi\fi
+  {\setlength{\fboxsep}{1.5pt}\colorbox{\chipcolour}{\scriptsize\sffamily\bfseries #1\,\risk}}}
+\newcommand{\showchips}[6]{\\[1.5pt]\chip{Avail.}{#1}{#2}\,\chip{Sec.}{#3}{#4}\,\chip{Data}{#5}{#6}}
+\newcommand{\nochips}[6]{}
+\newcommand{\risks}{\ifdefined\showrisks\expandafter\showchips\else\expandafter\nochips\fi}
+
+% The risk map needs more room between the rows, because the ratings make the boxes taller.
+\ifdefined\showrisks
+  \def\ystore{-4.3}\def\yworker{-8.6}\def\ybottom{-10.2}\def\posai{0.7}\def\lblshift{3.5mm}
+\else
+  \def\ystore{-3.6}\def\yworker{-7.2}\def\ybottom{-8.8}\def\posai{0.8}\def\lblshift{0mm}
+\fi
+
 \begin{document}
 \begin{tikzpicture}
 
   % system boundary
-  \draw[dashed] (0.2,-8.8) rectangle (13.6,1.9);
+  \draw[dashed] (0.2,\ybottom) rectangle (13.6,1.9);
   \node[font=\sffamily\footnotesize] at (11.3,1.55) {\textbf{MeetingMosaiq} [software system]};
 
   % person and external system
   \node[person]   (user) at (2.6,3.5)   {\textbf{User}\\{[person]}\\member or admin of a workspace};
-  \node[external] (ai)   at (17.6,-3.6) {\textbf{AI provider}\\{[external system: OpenRouter EU]}\\Voxtral for transcripts, Claude Haiku for summaries and chat};
+  \node[external] (ai)   at (17.6,\ystore) {\textbf{AI provider}\\{[external system: OpenRouter EU]}\\Voxtral for transcripts, Claude Haiku for summaries and chat};
 
   % containers
-  \node[container] (web)     at (2.6,0)     {\textbf{Web app}\\{[container: React, TypeScript, Vite]}\\record, upload, read summaries, chat};
-  \node[container] (backend) at (8.6,0)       {\textbf{Backend API}\\{[container: Python, Django]}\\login, workspaces, meetings, chat};
-  \node[container] (worker)  at (8.6,-7.2)    {\textbf{Worker}\\{[container: Python, Django Q2]}\\transcribes and summarises in the background};
+  \node[container] (web)     at (2.6,0)     {\textbf{Web app}\\{[container: React, TypeScript, Vite]}\\record, upload, read summaries, chat\risks{1}{3}{1}{2}{1}{1}};
+  \node[container] (backend) at (8.6,0)       {\textbf{Backend API}\\{[container: Python, Django]}\\login, workspaces, meetings, chat\risks{2}{3}{2}{3}{1}{2}};
+  \node[container] (worker)  at (8.6,\yworker)    {\textbf{Worker}\\{[container: Python, Django Q2]}\\transcribes and summarises in the background\risks{2}{2}{1}{2}{2}{2}};
 
   % data stores
-  \node[store] (db)    at (5.7,-3.6)  {\textbf{Database}\\{[container: PostgreSQL]}\\users, meetings, chats, sessions, job queue};
-  \node[store] (media) at (11.5,-3.6) {\textbf{Media storage}\\{[container: file volume]}\\uploaded audio as MP3};
+  \node[store] (db)    at (5.7,\ystore)  {\textbf{Database}\\{[container: PostgreSQL]}\\users, meetings, chats, sessions, job queue\risks{1}{3}{1}{3}{2}{3}};
+  \node[store] (media) at (11.5,\ystore) {\textbf{Media storage}\\{[container: file volume]}\\uploaded audio as MP3\risks{1}{2}{1}{3}{2}{2}};
 
   % connections (numbers are used in sheet-05_report.tex)
-  \draw[call] (user) -- node[lbl, right=2pt] {1: uses\\{[HTTP]}} (web);
-  \draw[call] (web) -- node[lbl, above=2pt] {2: API calls\\{[JSON, multipart]}} (backend);
-  \draw[call] (backend) -- node[lbl] {3: reads, writes,\\queues jobs [SQL]} (db);
-  \draw[call] (backend) -- node[lbl] {4: stores and serves\\audio [file I/O]} (media);
-  \draw[call] (worker) -- node[lbl] {5: takes jobs, writes\\results [SQL]} (db);
-  \draw[call] (worker) -- node[lbl] {6: reads audio\\{[file I/O]}} (media);
-  \draw[call] (worker) -- node[lbl, pos=0.8] {7: transcription,\\summary [HTTPS]} (ai);
-  \draw[call] (backend) -- node[lbl, pos=0.8] {8: chat\\{[HTTPS]}} (ai);
+  \draw[call] (user) -- node[lbl, right=2pt] {1: uses\\{[HTTP]}\risks{1}{2}{2}{3}{1}{1}} (web);
+  \draw[call] (web) -- node[lbl, above=2pt] {2: API calls\\{[JSON, multipart]}\risks{1}{2}{1}{2}{1}{1}} (backend);
+  \draw[call] (backend) -- node[lbl, xshift=-\lblshift] {3: reads, writes,\\queues jobs [SQL]\risks{1}{2}{1}{2}{1}{2}} (db);
+  \draw[call] (backend) -- node[lbl, xshift=\lblshift] {4: stores and serves\\audio [file I/O]\risks{1}{2}{1}{2}{1}{2}} (media);
+  \draw[call] (worker) -- node[lbl] {5: takes jobs, writes\\results [SQL]\risks{1}{2}{1}{2}{1}{2}} (db);
+  \draw[call] (worker) -- node[lbl] {6: reads audio\\{[file I/O]}\risks{1}{2}{1}{2}{1}{2}} (media);
+  \draw[call] (worker) -- node[lbl, pos=\posai] {7: transcription,\\summary [HTTPS]\risks{2}{2}{2}{3}{2}{2}} (ai);
+  \draw[call] (backend) -- node[lbl, pos=\posai] {8: chat\\{[HTTPS]}\risks{2}{2}{1}{2}{1}{1}} (ai);
 
   % legend
-  \node[font=\sffamily\scriptsize, anchor=west] at (0.2,-9.2)
+  \node[font=\sffamily\scriptsize, anchor=west] at (0.2,{\ybottom-0.4})
     {Box = container, cylinder = data store, grey = external system, arrow = direction of the call.};
+
+  % legend of the agreed ratings (exercise 5.1.3), only drawn for risk-map.pdf
+  \ifdefined\showrisks
+    \node[font=\sffamily\scriptsize, anchor=west] at (0.2,{\ybottom-0.8})
+      {Avail. = availability, Sec. = security, Data = data integrity. Number = agreed risk: green low (1--2), yellow medium (3--4), red high (6--9).};
+  \fi
 
   % architectural quantum (exercise 5.3.1), only drawn for quanta-diagram.pdf
   \ifdefined\showquanta

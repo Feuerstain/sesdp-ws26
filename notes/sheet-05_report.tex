@@ -143,9 +143,27 @@ Why I rate these risks medium or high:
   7             & \me{4} & The AI can invent or leave out text. Then a wrong transcript is stored. \\
 \end{tabularx}}
 
+\subsection*{3. Consensus}
+
+The risk map shows the ratings that our team of three agreed on. We compared our risks: if two of us had
+the same risk, we took it, otherwise we took the one in the middle.
+
+\begin{center}
+  \includegraphics[width=\textwidth]{\sheetdir/risk-map.pdf}
+\end{center}
+
+The largest disagreement was the security of the media storage. Before the session, all three of us had a
+different risk there: Nikola \colorbox{riskhigh}{6}, I \colorbox{riskmedium}{3} and Lucas
+\colorbox{risklow}{2}. Nikola saw a higher likelihood, because the recordings are not encrypted, and Lucas
+saw a lower impact. No risk came twice, so we agreed on the one in the middle,
+\colorbox{riskmedium}{3}. This is the ``Sec.\ 3'' at the media storage in the risk map.
+
 \subsection*{4. Mitigation}
 
-\textbf{\sffamily Risk 1: the AI provider is down} (connection 7, availability)
+I mitigate the two highest risks of my own identification. For risk 1 the team later agreed on
+\colorbox{riskmedium}{$2\times2=4$}, because my teammates see an outage as possible and not as likely.
+
+\textbf{\sffamily Risk 1: the AI provider is down} (connection 7, availability)\par\nopagebreak
 
 \begin{tabularx}{\textwidth}{@{}lY@{}}
   Before     & \colorbox{riskhigh}{$3\times2=6$} We do not control the AI provider. If it is down, no recording can be processed. \\[0.3em]
@@ -172,7 +190,7 @@ Why I rate these risks medium or high:
 \subsection*{1. Definition}
 
 \begin{tabularx}{\textwidth}{@{}lY@{}}
-  Risk             & \colorbox{riskhigh}{$3\times2=6$} The AI provider is down (connection 7, availability). \\[0.3em]
+  Risk             & \colorbox{riskhigh}{$3\times2=6$} The AI provider is down (connection 7, availability, my own rating). \\[0.3em]
   Characteristic   & Availability. \\[0.3em]
   Fitness function & A test looks at the configuration of our backend and counts the AI providers. It fails if fewer than two different providers are configured. \\[0.3em]
   What it prevents & That we depend on a single AI provider. If somebody removes or forgets the backup provider (risk 1 in 5.1.4), the test fails before the change is merged. \\
