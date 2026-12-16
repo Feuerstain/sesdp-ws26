@@ -89,4 +89,58 @@ These issues have the label ``good first issue'', are not assigned and have no o
 \textbf{\sffamily Result:} Topgrade is suitable. The team answers fast, merges PRs from outside and has free issues for
 newcomers. For the coding contribution I look at \issue{863} first, because I can test it on my own Windows computer.
 
+\section*{Exercise 6.1 b): Setup and Non-Coding Contribution}
+
+\subsection*{1. Setup}
+
+I work on Windows 11. Claude helped me with the setup:
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Repository & Forked the project on GitHub and cloned it. \texttt{origin} is my fork, \texttt{upstream} is the original. \\[0.3em]
+  Build and tests & \texttt{cargo test} builds the project and runs all 45 tests, all passed. \texttt{cargo fmt} and \texttt{cargo clippy} pass too. \\[0.3em]
+  Trying it out & Only with \texttt{-{}-dry-run}. Without it, Topgrade would really update my programs. \\
+\end{tabularx}
+
+There were no big problems, only two small surprises:
+\begin{itemize}
+  \item The project pins Rust 1.100.1, so \texttt{rustup} downloaded this version again at the first build.
+  \item On Windows, Cargo warns that the dependency \texttt{walkdir} is unused. The build still works.
+\end{itemize}
+
+\subsection*{2. Problem}
+
+The example configuration \texttt{config.example.toml} offers the option \texttt{use\_sudo} for Yarn and Vite+. In
+the code, both only work on Linux. On Windows and macOS the option is ignored without a message, and the file did not
+say so. Claude found this gap while explaining the code for \issue{863} to me.
+
+It is an improvement because this file is the documentation of the options. Users on Windows and macOS now see that
+the option does nothing for them and do not have to search for the reason.
+
+\subsection*{3. Change}
+
+I added the same line to both options:
+
+\begin{verbatim}
+  [yarn]
+  # Run `yarn global upgrade` with `sudo`
++ # This option only has an effect on Linux
+  # use_sudo = true
+\end{verbatim}
+
+I left out npm, because its behaviour changes with \issue{863}.
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Branch      & \texttt{docs-use-sudo-linux} in my fork, one commit, one file. \\[0.3em]
+  Commit and title & Conventional Commits: ``docs(config): note that use\_sudo for yarn and viteplus is Linux-only''. \\[0.3em]
+  PR template & Filled out, including the section about AI. \\[0.3em]
+  Test        & The test that checks the example configuration passes. \\
+\end{tabularx}
+
+\subsection*{4. Pull request}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Link   & \url{https://github.com/topgrade-rs/topgrade/pull/2624} \\[0.3em]
+  Status & Open since 16 December 2026, waiting for a review. \\
+\end{tabularx}
+
 \end{document}
