@@ -41,7 +41,7 @@
 \begin{tabularx}{\textwidth}{@{}lY@{}}
   Name        & Topgrade, \url{https://github.com/topgrade-rs/topgrade} \\[0.3em]
   Description & A command line tool written in Rust. It finds the package managers and tools on a computer and updates all of them with one command. It runs on Linux, macOS and Windows. \\[0.3em]
-  How I found it & I wanted to write Rust. With the help of an AI assistant (Claude) I compared 27 known Rust projects on GitHub: how active they are and how many ``good first issue'' or ``help wanted'' issues are still free. \\
+  How I found it & I wanted to write Rust. So I looked for known Rust projects on GitHub that are active and still have free ``good first issue'' or ``help wanted'' issues (AI usage: see c), 5). \\
 \end{tabularx}
 
 \subsection*{2. Active maintenance}
@@ -93,7 +93,7 @@ newcomers. For the coding contribution I look at \issue{863} first, because I ca
 
 \subsection*{1. Setup}
 
-I work on Windows 11. Claude helped me with the setup:
+My setup on Windows 11:
 
 \begin{tabularx}{\textwidth}{@{}lY@{}}
   Repository & Forked the project on GitHub and cloned it. \texttt{origin} is my fork, \texttt{upstream} is the original. \\[0.3em]
@@ -111,7 +111,7 @@ There were no big problems, only two small surprises:
 
 The example configuration \texttt{config.example.toml} offers the option \texttt{use\_sudo} for Yarn and Vite+. In
 the code, both only work on Linux. On Windows and macOS the option is ignored without a message, and the file did not
-say so. Claude found this gap while explaining the code for \issue{863} to me.
+say so.
 
 It is an improvement because this file is the documentation of the options. Users on Windows and macOS now see that
 the option does nothing for them and do not have to search for the reason.
