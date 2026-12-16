@@ -143,4 +143,69 @@ I left out npm, because its behaviour changes with \issue{863}.
   Status & Open since 16 December 2026, waiting for a review. \\
 \end{tabularx}
 
+\section*{Exercise 6.1 c): Coding Contribution}
+
+\subsection*{1. Issue}
+
+In \issue{863}, \texttt{use\_sudo = true} for npm only works on Linux. On Windows the option is ignored, so npm fails
+if it needs administrator rights.
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Why this issue & It is a ``good first issue'', a maintainer called it a simple fix, and I can test it on my own computer. \\[0.3em]
+  Verified & A dry run with \texttt{use\_sudo = true} on Windows: Topgrade read the option but started npm without \texttt{sudo}. I could not reproduce the permission error itself, because my global npm packages are in my user folder. \\
+\end{tabularx}
+
+\subsection*{2. Approach and changes}
+
+On Windows, the npm step always passed \texttt{false} for \texttt{sudo}. WinGet already has an option that works:
+if it is set, \texttt{sudo} is used. I did the same for npm.
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  \texttt{src/config.rs}        & The function that reads the option now also exists on Windows, not only on Linux. \\[0.3em]
+  \texttt{src/steps/node.rs}    & On Windows, the npm step uses the value of the option. Linux and macOS stay as they were. \\[0.3em]
+  \texttt{config.example.toml}  & A comment explains the behaviour on Windows. \\
+\end{tabularx}
+
+On Linux, Topgrade also checks who owns the npm folder. This check uses Unix user IDs, so it does not work on Windows.
+
+Workflow: branch \texttt{npm-sudo-windows} from the current \texttt{main}, one commit, push to my fork, pull request
+with the template and ``Closes \#863''.
+
+\subsection*{3. Tests}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Local checks & \texttt{cargo fmt}, \texttt{cargo clippy} and all 45 existing tests pass. I added no new unit test. \\[0.3em]
+  \texttt{sudo} off & npm is skipped, and Topgrade explains how to turn on \texttt{sudo}. \\[0.3em]
+  \texttt{sudo} on (inline) & The dry run shows \texttt{sudo.exe} before \texttt{npm.cmd}. The real run ends with ``npm: OK''. \\[0.3em]
+  Option not set & npm runs without \texttt{sudo}, as before. \\[0.3em]
+  CI & Runs for every pull request on Windows, Linux, macOS and other systems. \\
+\end{tabularx}
+
+\subsection*{4. Communication}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Announcement & \href{\repo/issues/863\#issuecomment-7767283244}{My comment} of 16 December: I want to work on the issue, my idea is to do it like WinGet, and I asked if pnpm should be included. \\[0.3em]
+  Review & No answer yet. The project does not require a go, so I opened the pull request on the same day. \\
+\end{tabularx}
+
+\subsection*{5. AI usage}
+
+I used Claude (Claude Code) for both contributions:
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Used for & Finding the project and the documentation gap, the setup, explaining the code, suggesting the approach with a small code example, translating my texts and reviewing my changes. \\[0.3em]
+  Done by me & I wrote the changes in the code and in the configuration file. \\[0.3em]
+  Checked by & Reading the code, the compiler, the tests and my own runs on Windows. \\[0.3em]
+  AI policy & It allows help with problems and small pieces of code, but no pull requests written completely by AI. Both pull requests have a section about my use of AI. \\
+\end{tabularx}
+
+\subsection*{6. Pull request}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Link   & \url{https://github.com/topgrade-rs/topgrade/pull/2625} \\[0.3em]
+  Status & Open since 16 December 2026, waiting for a review. \\
+\end{tabularx}
+
+% TODO after the review: 4. Communication (feedback and changes), 6. Status, 7. Lessons learned
+
 \end{document}
