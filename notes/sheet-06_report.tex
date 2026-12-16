@@ -1,0 +1,92 @@
+% Source of labs/sheet-06/report.pdf. Build from this folder: pdflatex sheet-06_report.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{parskip}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[colorlinks, allcolors=link]{hyperref}
+\definecolor{link}{HTML}{1F4E79}
+\hypersetup{pdftitle={Sheet 6: Open Source Contribution}, pdfauthor={Luca Jenewein}}
+
+% Sans-serif headings (the standard article definitions plus \sffamily)
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus .2ex}%
+  {\normalfont\Large\bfseries\sffamily}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-3.25ex \@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+  {\normalfont\large\bfseries\sffamily}}
+\makeatother
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\repo}{https://github.com/topgrade-rs/topgrade}
+\newcommand{\issue}[1]{\href{\repo/issues/#1}{\##1}}
+\newcommand{\pr}[1]{\href{\repo/pull/#1}{\##1}}
+
+\begin{document}
+\raggedright
+
+\begin{center}
+  {\Large\bfseries\sffamily Software Design and Software Development Processes}\\[0.4em]
+  {\large\sffamily Sheet 6: Open Source Contribution}\\[0.4em]
+  Luca Jenewein \quad\textperiodcentered\quad WS 2026/27
+\end{center}
+
+\section*{Exercise 6.1 a): Choose and Analyze a Project}
+
+\subsection*{1. Project}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Name        & Topgrade, \url{https://github.com/topgrade-rs/topgrade} \\[0.3em]
+  Description & A command line tool written in Rust. It finds the package managers and tools on a computer and updates all of them with one command. It runs on Linux, macOS and Windows. \\[0.3em]
+  How I found it & I wanted to write Rust. With the help of an AI assistant (Claude) I compared 27 known Rust projects on GitHub: how active they are and how many ``good first issue'' or ``help wanted'' issues are still free. \\
+\end{tabularx}
+
+\subsection*{2. Active maintenance}
+
+Checked on 16 December 2026:
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  Commits       & \href{\repo/commits/main}{181 commits} in the last three months, the last one on 8 December. \\[0.3em]
+  Releases      & The latest release is \href{\repo/releases/tag/v18.0.0}{v18.0.0} of 6 December. \\[0.3em]
+  Outside PRs   & 27 of the last 100 merged PRs come from 17 people outside the team, for example \pr{2568}, \pr{2565} and \pr{2528}. Half of them were merged within about 4 hours. \\[0.3em]
+  Response time & From mid-September to 9 December, outsiders opened 55 issues. The team answered 42 of them, half within 3 hours. Of the 100 newest PRs up to 9 December, 38 came from outsiders. The team answered 27 of them, half within 2 hours. \\
+\end{tabularx}
+
+\subsection*{3. License and community}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  License         & \href{\repo/blob/main/LICENSE}{GPL-3.0}, an open source license. \\[0.3em]
+  Tone            & Short and direct, but helpful. In \pr{2568} the maintainer asked for one more test with a real installation and merged the PR on the same day. \\[0.3em]
+  Contributing    & \href{\repo/blob/main/CONTRIBUTING.md}{CONTRIBUTING.md} explains the checks, how to add a new step and how to test a PR. \\[0.3em]
+  Code of Conduct & \href{\repo/blob/main/CODE_OF_CONDUCT.md}{Contributor Covenant}. \\
+\end{tabularx}
+
+\subsection*{4. Contribution rules}
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  AI policy    & Allowed for explanations, help with Rust and small pieces of code. Not allowed for whole PRs and for the text of issues and PRs. The PR template asks how AI was used. AI agents may not open PRs. \\[0.3em]
+  Workflow     & No rule that an issue must be discussed or assigned first. I still announce my work in the issue, as the sheet asks. \\[0.3em]
+  CLA or DCO   & I found neither. \\[0.3em]
+  Conventions  & The PR title follows Conventional Commits, for example ``fix(self-update): skip when installed with WinGet''. The PR template must be filled out, otherwise the PR is closed. \\[0.3em]
+  Checks       & \texttt{cargo fmt}, \texttt{cargo clippy} and \texttt{cargo test} must pass. A changed option must also be changed in \texttt{config.example.toml}. \\
+\end{tabularx}
+
+\subsection*{5. Open issues for newcomers}
+
+These issues have the label ``good first issue'', are not assigned and have no open PR:
+
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+  \issue{863}  & \texttt{npm.use\_sudo = true} does not work on non-Linux platforms \\
+  \issue{557}  & \texttt{-v} should be passed on to remote machines \\
+  \issue{1093} & Some steps do not stop on Ctrl+C \\
+  \issue{833}  & The Racket package manager only updates in user scope \\
+  \issue{399}  & Allow a list of steps for the \texttt{assume\_yes} option \\
+\end{tabularx}
+
+\textbf{\sffamily Result:} Topgrade is suitable. The team answers fast, merges PRs from outside and has free issues for
+newcomers. For the coding contribution I look at \issue{863} first, because I can test it on my own Windows computer.
+
+\end{document}
